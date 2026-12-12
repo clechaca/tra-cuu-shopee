@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { AddOrderModal } from './components/AddOrderModal';
 import { DevicesDirectory } from './components/DevicesDirectory';
@@ -47,11 +47,9 @@ export default function App() {
   const [spxOrder, setSpxOrder] = useState<OrderRow | null>(null);
   const [isSyncingAll, setIsSyncingAll] = useState(false);
   const [checkingRowId, setCheckingRowId] = useState<number | null>(null);
-  const [autoReloadCountdown, setAutoReloadCountdown] = useState<number | null>(null);
 
   // Toasts
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const countdownIntervalRef = useRef<number | null>(null);
 
   const pushToast = useCallback(
     (type: ToastMessage['type'], title: string, description?: string) => {
@@ -101,35 +99,6 @@ export default function App() {
 
   useEffect(() => {
     loadDashboard(false);
-    return () => {
-      if (countdownIntervalRef.current !== null) {
-        window.clearInterval(countdownIntervalRef.current);
-      }
-    };
-  }, [loadDashboard]);
-
-  const startAutoReloadTimer = useCallback(() => {
-    if (countdownIntervalRef.current !== null) {
-      window.clearInterval(countdownIntervalRef.current);
-      countdownIntervalRef.current = null;
-    }
-
-    setAutoReloadCountdown(8);
-    let remaining = 8;
-
-    countdownIntervalRef.current = window.setInterval(() => {
-      remaining -= 1;
-      if (remaining <= 0) {
-        if (countdownIntervalRef.current !== null) {
-          window.clearInterval(countdownIntervalRef.current);
-          countdownIntervalRef.current = null;
-        }
-        setAutoReloadCountdown(null);
-        loadDashboard(true);
-      } else {
-        setAutoReloadCountdown(remaining);
-      }
-    }, 1000);
   }, [loadDashboard]);
 
   const handleRefresh = useCallback(async () => {
@@ -140,38 +109,41 @@ export default function App() {
   const handleSyncAll = useCallback(async () => {
     setIsSyncingAll(true);
     try {
-      await triggerSync();
+      const res = await triggerSync();
+      await loadDashboard(true);
       pushToast(
         'success',
-        'Đã kích hoạt cập nhật tất cả',
-        'Đã gửi lệnh cập nhật toàn bộ (ALL) và phát tín hiệu Extension. Bảng sẽ tự tải lại sau 8 giây.'
+        `Đã kiểm tra xong (${res.updated ?? 0}/${res.checked ?? 0} đơn)`,
+        res.errors && res.errors.length > 0
+          ? res.errors[0]
+          : res.message || 'Dữ liệu bảng và Google Sheet đã được cập nhật.'
       );
-      startAutoReloadTimer();
     } catch (err) {
-      // Even if GAS network fails, still notify user clearly
       pushToast(
         'error',
-        'Không thể gửi lệnh đồng bộ',
-        err instanceof Error ? err.message : 'Vui lòng kiểm tra kết nối Apps Script.'
+        'Không thể kiểm tra đơn hàng',
+        err instanceof Error ? err.message : 'Vui lòng kiểm tra kết nối.'
       );
     } finally {
       setIsSyncingAll(false);
     }
-  }, [pushToast, startAutoReloadTimer]);
+  }, [loadDashboard, pushToast]);
 
   const handleCheckRow = useCallback(
     async (row: OrderRow) => {
       setCheckingRowId(row.row);
       try {
-        await triggerSync(row.row);
-        pushToast(
-          'success',
-          `Đã gửi lệnh kiểm tra dòng #${row.row}`,
-          row.accId
-            ? `Extension đang kiểm tra tài khoản ${row.accId}. Tự động làm mới sau 8 giây.`
-            : 'Extension đang xử lý dòng được chọn. Tự động làm mới sau 8 giây.'
-        );
-        startAutoReloadTimer();
+        const res = await triggerSync(row.row);
+        await loadDashboard(true);
+        if (res.errors && res.errors.length > 0) {
+          pushToast('error', `Dòng #${row.row} chưa cập nhật được`, res.errors[0]);
+        } else {
+          pushToast(
+            'success',
+            `Đã cập nhật dòng #${row.row}`,
+            res.message || `Đã đồng bộ trạng thái đơn ${row.orderId || ''}.`
+          );
+        }
       } catch (err) {
         pushToast(
           'error',
@@ -182,7 +154,7 @@ export default function App() {
         setCheckingRowId(null);
       }
     },
-    [pushToast, startAutoReloadTimer]
+    [loadDashboard, pushToast]
   );
 
   const handleAddFromCookie = useCallback(
@@ -413,7 +385,7 @@ export default function App() {
               isRefreshing={isRefreshing || isInitialLoading}
               onSyncAll={handleSyncAll}
               isSyncingAll={isSyncingAll}
-              autoReloadCountdown={autoReloadCountdown}
+              autoReloadCountdown={null}
             />
 
             <OrdersTable

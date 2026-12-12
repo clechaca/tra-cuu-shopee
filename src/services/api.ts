@@ -134,26 +134,31 @@ export async function addFromCookie(
   return result as AddFromCookieResponse;
 }
 
-export async function triggerSync(targetRow?: number): Promise<Record<string, unknown>> {
+export async function triggerSync(targetRow?: number): Promise<{
+  success?: boolean;
+  checked?: number;
+  updated?: number;
+  message?: string;
+  errors?: string[];
+}> {
   const hasRow = typeof targetRow === 'number' && targetRow > 0;
-  const payload: Record<string, unknown> = {
-    action: 'triggerUpdate',
-    row: hasRow ? targetRow : 'ALL',
-  };
+  const response = await fetch('/api/check-order', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      targetRow: hasRow ? targetRow : 'ALL',
+      webAppUrl: WEB_APP_URL,
+    }),
+  });
 
-  const result = await postToGas(payload);
-
-  // Notify Chrome Extension listening on the page to run immediately
-  if (typeof window !== 'undefined') {
-    window.postMessage(
-      hasRow
-        ? { type: 'SHOPEE_SYNC_TRIGGER', targetRow }
-        : { type: 'SHOPEE_SYNC_TRIGGER' },
-      '*'
-    );
+  const data = await response.json();
+  if (!response.ok || data.success === false) {
+    throw new Error(data?.error || data?.message || 'Kiểm tra đơn thất bại.');
   }
 
-  return result;
+  return data;
 }
 
 export async function fetchSpxTracking(trackingNo: string): Promise<SpxTrackingResult> {

@@ -1,10 +1,12 @@
 import type {
-  AddRowFormData,
+  AddFromCookieFormData,
+  AddFromCookieResponse,
   DashboardResponse,
   DeviceInfo,
   OrderRow,
   SpxTrackingRecord,
   SpxTrackingResult,
+  StatusLog,
 } from '../types';
 
 export const WEB_APP_URL =
@@ -39,22 +41,29 @@ export async function fetchDashboard(): Promise<DashboardResponse> {
 
   const raw = await response.json();
 
-  const rawRows: unknown[] = Array.isArray(raw?.rows) ? raw.rows : [];
-  const rows: OrderRow[] = rawRows
+  const rawOrders: unknown[] = Array.isArray(raw?.orders)
+    ? raw.orders
+    : Array.isArray(raw?.data)
+    ? raw.data
+    : Array.isArray(raw?.rows)
+    ? raw.rows
+    : [];
+
+  const rows: OrderRow[] = rawOrders
     .map((item) => {
       const r = item as Record<string, unknown>;
       return {
         row: Number(r.row ?? 0),
-        accId: toCleanString(r.accId),
-        phoneReg: toCleanString(r.phoneReg),
-        deviceCode: toCleanString(r.deviceCode),
+        accId: toCleanString(r.idAccount ?? r.accId),
+        phoneReg: toCleanString(r.sdtReg ?? r.phoneReg),
+        deviceCode: toCleanString(r.mayReg ?? r.deviceCode),
         hasCookie: Boolean(r.hasCookie),
-        itemName: toCleanString(r.itemName),
-        orderId: toCleanString(r.orderId),
-        trackingNo: toCleanString(r.trackingNo),
-        status: toCleanString(r.status),
-        orderDate: toCleanString(r.orderDate),
-        receivedDate: toCleanString(r.receivedDate),
+        itemName: toCleanString(r.tenDon ?? r.itemName),
+        orderId: toCleanString(r.idDon ?? r.orderId),
+        trackingNo: toCleanString(r.maVanDon ?? r.trackingNo),
+        status: toCleanString(r.trangThai ?? r.status),
+        orderDate: toCleanString(r.ngayDat ?? r.orderDate),
+        receivedDate: toCleanString(r.ngayNhan ?? r.receivedDate),
         tag: toCleanString(r.tag),
       };
     })
@@ -65,16 +74,28 @@ export async function fetchDashboard(): Promise<DashboardResponse> {
     .map((item) => {
       const d = item as Record<string, unknown>;
       return {
-        deviceCode: toCleanString(d.deviceCode),
-        phone: toCleanString(d.phone),
-        model: toCleanString(d.model),
-        owner: toCleanString(d.owner),
-        note: toCleanString(d.note),
+        deviceCode: toCleanString(d.maMay ?? d.deviceCode),
+        phone: toCleanString(d.sdt ?? d.phone),
+        model: toCleanString(d.dongMay ?? d.model),
+        owner: toCleanString(d.nguoiDung ?? d.owner),
+        note: toCleanString(d.moTa ?? d.note),
       };
     })
     .filter((d) => Boolean(d.deviceCode || d.phone || d.owner));
 
-  return { rows, devices };
+  const rawStatusLogs: unknown[] = Array.isArray(raw?.statusLogs) ? raw.statusLogs : [];
+  const statusLogs: StatusLog[] = rawStatusLogs
+    .map((item) => {
+      const log = item as Record<string, unknown>;
+      return {
+        ngay: toCleanString(log.ngay),
+        maySdt: toCleanString(log.maySdt),
+        trangThai: toCleanString(log.trangThai),
+      };
+    })
+    .filter((l) => Boolean(l.ngay || l.maySdt || l.trangThai));
+
+  return { rows, devices, statusLogs };
 }
 
 async function postToGas(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -100,40 +121,32 @@ async function postToGas(payload: Record<string, unknown>): Promise<Record<strin
   }
 }
 
-export async function addOrderRow(form: AddRowFormData): Promise<Record<string, unknown>> {
-  const rowData = {
-    accId: form.accId.trim(),
-    phoneReg: form.phoneReg.trim(),
-    deviceCode: form.deviceCode.trim(),
-    cookie: form.rawCookie.trim(),
-    rawCookie: form.rawCookie.trim(),
-    orderId: form.orderId.trim(),
-    order_sn: form.orderId.trim(),
-    itemName: form.itemName.trim(),
+export async function addFromCookie(
+  form: AddFromCookieFormData
+): Promise<AddFromCookieResponse> {
+  const result = await postToGas({
+    action: 'addFromCookie',
+    cookie: form.cookie.trim(),
     tag: form.tag.trim(),
-  };
-
-  return postToGas({
-    webAction: 'ADD_ROW',
-    rowData,
+    mayReg: form.mayReg.trim(),
   });
+
+  return result as AddFromCookieResponse;
 }
 
 export async function triggerSync(targetRow?: number): Promise<Record<string, unknown>> {
+  const hasRow = typeof targetRow === 'number' && targetRow > 0;
   const payload: Record<string, unknown> = {
-    webAction: 'TRIGGER_SYNC',
+    action: 'triggerUpdate',
+    row: hasRow ? targetRow : 'ALL',
   };
-
-  if (typeof targetRow === 'number' && targetRow > 0) {
-    payload.targetRow = targetRow;
-  }
 
   const result = await postToGas(payload);
 
   // Notify Chrome Extension listening on the page to run immediately
   if (typeof window !== 'undefined') {
     window.postMessage(
-      typeof targetRow === 'number' && targetRow > 0
+      hasRow
         ? { type: 'SHOPEE_SYNC_TRIGGER', targetRow }
         : { type: 'SHOPEE_SYNC_TRIGGER' },
       '*'

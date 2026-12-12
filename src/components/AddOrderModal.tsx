@@ -1,31 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Smartphone, X } from 'lucide-react';
-import type { AddRowFormData, DeviceInfo } from '../types';
-import { STANDARD_TAGS } from '../utils/status';
+import type { AddFromCookieFormData, DeviceInfo } from '../types';
+import { MODAL_TAGS } from '../utils/status';
 
 interface AddOrderModalProps {
   isOpen: boolean;
   onClose: () => void;
   devices: DeviceInfo[];
-  onSubmit: (data: AddRowFormData) => Promise<void>;
+  onSubmit: (data: AddFromCookieFormData) => Promise<void>;
 }
 
-const INITIAL_FORM: AddRowFormData = {
-  accId: '',
-  phoneReg: '',
-  deviceCode: '',
-  rawCookie: '',
-  orderId: '',
-  itemName: '',
-  tag: 'Đơn đầu tiên',
+const INITIAL_FORM: AddFromCookieFormData = {
+  cookie: '',
+  tag: '',
+  mayReg: '',
 };
 
 export function AddOrderModal({ isOpen, onClose, devices, onSubmit }: AddOrderModalProps) {
-  const [form, setForm] = useState<AddRowFormData>(INITIAL_FORM);
+  const [form, setForm] = useState<AddFromCookieFormData>(INITIAL_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showDeviceSuggestions, setShowDeviceSuggestions] = useState(false);
-  const accInputRef = useRef<HTMLInputElement>(null);
+  const cookieTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -33,20 +29,21 @@ export function AddOrderModal({ isOpen, onClose, devices, onSubmit }: AddOrderMo
     setError(null);
     setIsSubmitting(false);
     setShowDeviceSuggestions(false);
-    const timer = window.setTimeout(() => accInputRef.current?.focus(), 60);
+    const timer = window.setTimeout(() => cookieTextareaRef.current?.focus(), 60);
+    return () => window.clearTimeout(timer);
+  }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !isSubmitting) onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose]);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
 
   const filteredDevices = useMemo(() => {
-    const q = form.deviceCode.trim().toLowerCase();
+    const q = form.mayReg.trim().toLowerCase();
     if (!q) return devices;
     return devices.filter(
       (d) =>
@@ -55,26 +52,23 @@ export function AddOrderModal({ isOpen, onClose, devices, onSubmit }: AddOrderMo
         d.phone.toLowerCase().includes(q) ||
         d.model.toLowerCase().includes(q)
     );
-  }, [devices, form.deviceCode]);
+  }, [devices, form.mayReg]);
 
   if (!isOpen) return null;
 
   const handleSelectDevice = (device: DeviceInfo) => {
     setForm((prev) => ({
       ...prev,
-      deviceCode: device.deviceCode,
-      phoneReg:
-        device.phone && device.phone !== '-' && !prev.phoneReg.trim()
-          ? device.phone
-          : prev.phoneReg,
+      mayReg: device.deviceCode,
     }));
     setShowDeviceSuggestions(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.accId.trim() && !form.orderId.trim()) {
-      setError('Vui lòng nhập ít nhất ID Account hoặc ID Đơn (order_sn).');
+    if (!form.cookie.trim()) {
+      setError('Vui lòng dán Cookie Shopee trước khi lưu.');
+      cookieTextareaRef.current?.focus();
       return;
     }
 
@@ -84,7 +78,11 @@ export function AddOrderModal({ isOpen, onClose, devices, onSubmit }: AddOrderMo
       await onSubmit(form);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không thể thêm dòng mới. Vui lòng thử lại.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể trích xuất thông tin từ Cookie. Vui lòng thử lại.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -105,10 +103,10 @@ export function AddOrderModal({ isOpen, onClose, devices, onSubmit }: AddOrderMo
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
           <div>
             <h2 id="add-order-modal-title" className="text-base font-semibold text-slate-900">
-              Thêm đơn hàng / Tài khoản mới
+              Thêm đơn / Tài khoản từ Cookie
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Dữ liệu sẽ được ghi trực tiếp vào Google Sheet qua Apps Script.
+              Dán Cookie Shopee để hệ thống tự động trích xuất tài khoản, SĐT và đơn hàng.
             </p>
           </div>
           <button
@@ -116,67 +114,105 @@ export function AddOrderModal({ isOpen, onClose, devices, onSubmit }: AddOrderMo
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Đóng cửa sổ"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="overflow-y-auto px-6 py-5 space-y-4">
+        <form onSubmit={handleSubmit} className="overflow-y-auto px-6 py-5 space-y-5">
           {error && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
               {error}
             </div>
           )}
 
+          {/* Large Cookie Textarea */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label
+                htmlFor="input-shopee-cookie"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Cookie Shopee <span className="text-red-500">*</span>
+              </label>
+              {form.cookie && !isSubmitting && (
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, cookie: '' }))}
+                  className="text-[11px] font-medium text-slate-400 hover:text-slate-700"
+                >
+                  Xóa nội dung
+                </button>
+              )}
+            </div>
+            <textarea
+              ref={cookieTextareaRef}
+              id="input-shopee-cookie"
+              rows={8}
+              disabled={isSubmitting}
+              value={form.cookie}
+              onChange={(e) => setForm((prev) => ({ ...prev, cookie: e.target.value }))}
+              placeholder={
+                'Dán 1 chuỗi Cookie Shopee, JSON xuất từ J2TEAM Cookies, hoặc nhiều dòng cookie cùng lúc (mỗi dòng 1 cookie)...'
+              }
+              className="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 font-mono text-xs leading-relaxed text-slate-800 placeholder:font-sans placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 disabled:opacity-60 resize-y"
+            />
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              Hỗ trợ chuỗi cookie nguyên bản, JSON từ J2TEAM Cookies, hoặc dán nhiều dòng cookie liên tiếp.
+            </p>
+          </div>
+
+          {/* Optional Tag & Máy Reg */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* ID Account */}
+            {/* Optional Tag (select or type) */}
             <div>
               <label
-                htmlFor="input-acc-id"
+                htmlFor="input-tag"
                 className="block text-xs font-semibold text-slate-700 mb-1.5"
               >
-                ID Account <span className="text-red-500">*</span>
+                Tag <span className="font-normal text-slate-400">(tùy chọn)</span>
               </label>
               <input
-                ref={accInputRef}
-                id="input-acc-id"
+                id="input-tag"
                 type="text"
-                value={form.accId}
-                onChange={(e) => setForm((prev) => ({ ...prev, accId: e.target.value }))}
-                placeholder="VD: volg8cnsgd"
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5"
+                disabled={isSubmitting}
+                value={form.tag}
+                onChange={(e) => setForm((prev) => ({ ...prev, tag: e.target.value }))}
+                placeholder="Chọn bên dưới hoặc tự nhập..."
+                className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 disabled:opacity-60"
               />
             </div>
 
-            {/* Máy Reg with suggestions from devices */}
+            {/* Optional Máy Reg */}
             <div className="relative">
               <label
-                htmlFor="input-device-code"
+                htmlFor="input-may-reg"
                 className="block text-xs font-semibold text-slate-700 mb-1.5"
               >
-                Máy Reg
+                Máy Reg <span className="font-normal text-slate-400">(tùy chọn)</span>
               </label>
               <input
-                id="input-device-code"
+                id="input-may-reg"
                 type="text"
-                value={form.deviceCode}
+                disabled={isSubmitting}
+                value={form.mayReg}
                 onFocus={() => setShowDeviceSuggestions(true)}
                 onBlur={() => {
                   window.setTimeout(() => setShowDeviceSuggestions(false), 160);
                 }}
                 onChange={(e) => {
-                  setForm((prev) => ({ ...prev, deviceCode: e.target.value }));
+                  setForm((prev) => ({ ...prev, mayReg: e.target.value }));
                   setShowDeviceSuggestions(true);
                 }}
-                placeholder="Chọn hoặc gõ mã máy (VD: MQ792)"
+                placeholder="Để trống để tự nhận diện theo SĐT"
                 autoComplete="off"
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5"
+                className="w-full h-10 px-3 rounded-lg border border-slate-200 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 disabled:opacity-60"
               />
 
               {showDeviceSuggestions && filteredDevices.length > 0 && (
-                <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-20 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg py-1">
                   {filteredDevices.map((device) => (
                     <button
                       key={`${device.deviceCode}-${device.phone}`}
@@ -206,7 +242,7 @@ export function AddOrderModal({ isOpen, onClose, devices, onSubmit }: AddOrderMo
                         )}
                       </div>
                       {device.phone && device.phone !== '-' && (
-                        <span className="font-mono text-[11px] text-slate-600 shrink-0">
+                        <span className="font-mono text-[11px] text-slate-500 shrink-0">
                           {device.phone}
                         </span>
                       )}
@@ -215,103 +251,39 @@ export function AddOrderModal({ isOpen, onClose, devices, onSubmit }: AddOrderMo
                 </div>
               )}
             </div>
+          </div>
 
-            {/* SĐT Reg */}
-            <div>
-              <label
-                htmlFor="input-phone-reg"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
-              >
-                SĐT Reg
-              </label>
-              <input
-                id="input-phone-reg"
-                type="text"
-                value={form.phoneReg}
-                onChange={(e) => setForm((prev) => ({ ...prev, phoneReg: e.target.value }))}
-                placeholder="VD: 0904549892"
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5"
-              />
+          {/* Quick Tag Selector Buttons */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {MODAL_TAGS.map((tag) => {
+              const selected = form.tag === tag;
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() =>
+                    setForm((prev) => ({ ...prev, tag: prev.tag === tag ? '' : tag }))
+                  }
+                  className={`h-8 px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap disabled:opacity-50 ${
+                    selected
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Processing indicator banner */}
+          {isSubmitting && (
+            <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-medium text-slate-700">
+              <Loader2 className="h-4 w-4 animate-spin text-[#EE4D2D] shrink-0" />
+              <span>Đang trích xuất thông tin từ Shopee...</span>
             </div>
-
-            {/* ID Đơn (order_sn) */}
-            <div>
-              <label
-                htmlFor="input-order-id"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
-              >
-                ID Đơn (order_sn)
-              </label>
-              <input
-                id="input-order-id"
-                type="text"
-                value={form.orderId}
-                onChange={(e) => setForm((prev) => ({ ...prev, orderId: e.target.value }))}
-                placeholder="VD: 261211MA3JF445"
-                className="w-full h-10 px-3 rounded-lg border border-slate-200 font-mono text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5"
-              />
-            </div>
-          </div>
-
-          {/* Optional Item Name */}
-          <div>
-            <label
-              htmlFor="input-item-name"
-              className="block text-xs font-semibold text-slate-700 mb-1.5"
-            >
-              Tên sản phẩm <span className="font-normal text-slate-400">(không bắt buộc)</span>
-            </label>
-            <input
-              id="input-item-name"
-              type="text"
-              value={form.itemName}
-              onChange={(e) => setForm((prev) => ({ ...prev, itemName: e.target.value }))}
-              placeholder="VD: Trà Cozy bí đao cho mẹ"
-              className="w-full h-10 px-3 rounded-lg border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5"
-            />
-          </div>
-
-          {/* Tag */}
-          <div>
-            <span className="block text-xs font-semibold text-slate-700 mb-1.5">Tag</span>
-            <div className="flex flex-wrap gap-1.5">
-              {STANDARD_TAGS.map((tag) => {
-                const selected = form.tag === tag;
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => setForm((prev) => ({ ...prev, tag }))}
-                    className={`h-8 px-3 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
-                      selected
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    {tag}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Cookie nguyên bản */}
-          <div>
-            <label
-              htmlFor="input-raw-cookie"
-              className="block text-xs font-semibold text-slate-700 mb-1.5"
-            >
-              Cookie nguyên bản
-            </label>
-            <textarea
-              id="input-raw-cookie"
-              rows={4}
-              value={form.rawCookie}
-              onChange={(e) => setForm((prev) => ({ ...prev, rawCookie: e.target.value }))}
-              placeholder='Dán chuỗi Cookie nguyên bản hoặc JSON Cookie xuất từ trình duyệt...'
-              className="w-full p-3 rounded-lg border border-slate-200 font-mono text-xs text-slate-800 placeholder:font-sans placeholder:text-slate-400 focus:outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-900/5 resize-y"
-            />
-          </div>
+          )}
 
           {/* Footer actions */}
           <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
@@ -319,17 +291,21 @@ export function AddOrderModal({ isOpen, onClose, devices, onSubmit }: AddOrderMo
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="h-10 px-4 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              className="h-10 px-4 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="h-10 px-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[#EE4D2D] text-sm font-semibold text-white hover:bg-[#d73d1e] disabled:opacity-65 transition-colors"
+              className="h-10 px-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[#EE4D2D] text-sm font-semibold text-white hover:bg-[#d73d1e] active:bg-[#bf3318] disabled:opacity-70 transition-colors whitespace-nowrap"
             >
-              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              <span>{isSubmitting ? 'Đang lưu...' : 'Lưu vào Google Sheet'}</span>
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
+              <span>
+                {isSubmitting
+                  ? 'Đang trích xuất thông tin từ Shopee...'
+                  : 'Lưu & Tự động điền'}
+              </span>
             </button>
           </div>
         </form>

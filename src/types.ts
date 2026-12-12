@@ -21,19 +21,31 @@ export interface DeviceInfo {
   note: string;
 }
 
+export interface StatusLog {
+  ngay: string;
+  maySdt: string;
+  trangThai: string;
+}
+
 export interface DashboardResponse {
   rows: OrderRow[];
   devices: DeviceInfo[];
+  statusLogs: StatusLog[];
 }
 
-export interface AddRowFormData {
-  accId: string;
-  phoneReg: string;
-  deviceCode: string;
-  rawCookie: string;
-  orderId: string;
-  itemName: string;
+export interface AddFromCookieFormData {
+  cookie: string;
   tag: string;
+  mayReg: string;
+}
+
+export interface AddFromCookieResponse {
+  success?: boolean;
+  message?: string;
+  error?: string;
+  added?: number;
+  count?: number;
+  [key: string]: unknown;
 }
 
 export type StatusFilterKey = 'all' | 'pending' | 'shipping' | 'received' | 'cancelled';

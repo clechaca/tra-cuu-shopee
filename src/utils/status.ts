@@ -1,11 +1,21 @@
 import type { OrderRow, StatusFilterKey } from '../types';
 
+export const MODAL_TAGS = [
+  'Đơn đầu tiên',
+  'Siêu hội',
+  'Học đường',
+  'Thợ săn',
+  'Sinh viên',
+  'Mã 2',
+] as const;
+
 export const STANDARD_TAGS = [
   'Đơn đầu tiên',
   'Siêu hội',
   'Học đường',
   'Thợ săn',
   'Sinh viên',
+  'Mã 2',
   'Khác',
 ] as const;
 

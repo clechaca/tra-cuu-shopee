@@ -12,12 +12,13 @@ import { KpiBar } from './components/KpiBar';
 import { OrdersTable, type SortDirection, type SortField } from './components/OrdersTable';
 import { SpxTrackingDrawer } from './components/SpxTrackingDrawer';
 import { ToastContainer } from './components/ToastContainer';
-import { addOrderRow, fetchDashboard, triggerSync } from './services/api';
+import { addFromCookie, fetchDashboard, triggerSync } from './services/api';
 import type {
-  AddRowFormData,
+  AddFromCookieFormData,
   DeviceInfo,
   OrderRow,
   StatusFilterKey,
+  StatusLog,
   ToastMessage,
 } from './types';
 import { classifyStatus, computeKpiCounts, parseDateToSortable } from './utils/status';
@@ -28,6 +29,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('orders');
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [devices, setDevices] = useState<DeviceInfo[]>([]);
+  const [statusLogs, setStatusLogs] = useState<StatusLog[]>([]);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,6 +81,7 @@ export default function App() {
         const data = await fetchDashboard();
         setRows(data.rows);
         setDevices(data.devices);
+        setStatusLogs(data.statusLogs);
       } catch (err) {
         const message =
           err instanceof Error
@@ -141,7 +144,7 @@ export default function App() {
       pushToast(
         'success',
         'Đã kích hoạt cập nhật tất cả',
-        'Đã gửi lệnh TRIGGER_SYNC và phát tín hiệu Extension. Bảng sẽ tự tải lại sau 8 giây.'
+        'Đã gửi lệnh cập nhật toàn bộ (ALL) và phát tín hiệu Extension. Bảng sẽ tự tải lại sau 8 giây.'
       );
       startAutoReloadTimer();
     } catch (err) {
@@ -182,14 +185,25 @@ export default function App() {
     [pushToast, startAutoReloadTimer]
   );
 
-  const handleAddRow = useCallback(
-    async (form: AddRowFormData) => {
-      await addOrderRow(form);
-      pushToast(
-        'success',
-        'Đã thêm đơn / tài khoản mới',
-        form.accId ? `Tài khoản ${form.accId} đã được ghi vào Google Sheet.` : undefined
-      );
+  const handleAddFromCookie = useCallback(
+    async (form: AddFromCookieFormData) => {
+      const response = await addFromCookie(form);
+      if (response.success !== true) {
+        const detail =
+          (typeof response.error === 'string' && response.error) ||
+          (typeof response.message === 'string' && response.message) ||
+          'Không thể trích xuất thông tin từ Cookie. Vui lòng kiểm tra lại Cookie.';
+        throw new Error(detail);
+      }
+
+      const description =
+        typeof response.message === 'string' && response.message.trim()
+          ? response.message
+          : typeof response.added === 'number'
+          ? `Đã trích xuất và thêm ${response.added} dòng dữ liệu mới vào Google Sheet.`
+          : 'Thông tin từ Cookie Shopee đã được trích xuất và lưu vào Google Sheet.';
+
+      pushToast('success', 'Đã thêm thành công', description);
       await loadDashboard(true);
     },
     [loadDashboard, pushToast]
@@ -439,6 +453,7 @@ export default function App() {
         ) : (
           <DevicesDirectory
             devices={devices}
+            statusLogs={statusLogs}
             rows={rows}
             isLoading={isInitialLoading}
             onFilterByDevice={handleFilterByDeviceFromTab}
@@ -452,7 +467,7 @@ export default function App() {
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         devices={devices}
-        onSubmit={handleAddRow}
+        onSubmit={handleAddFromCookie}
       />
 
       <SpxTrackingDrawer

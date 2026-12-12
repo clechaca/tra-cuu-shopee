@@ -1,0 +1,6 @@
+{
+  "name": "ShopeeOps — Quản lý Đơn hàng & Tài khoản Shopee",
+  "description": "Ứng dụng quản lý đơn hàng, tài khoản Shopee, tra cứu vận đơn SPX và danh sách máy Reg đồng bộ trực tiếp với Google Apps Script.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

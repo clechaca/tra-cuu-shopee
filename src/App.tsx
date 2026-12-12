@@ -328,28 +328,12 @@ export default function App() {
             onClick={() => setActiveTab('orders')}
             className="inline-flex items-center gap-2.5 text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-none"
           >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <rect width="24" height="24" rx="6" fill="#EE4D2D" />
-              <path
-                d="M8.5 9.2V8.2C8.5 6.43 9.93 5 11.7 5H12.3C14.07 5 15.5 6.43 15.5 8.2V9.2"
-                stroke="white"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-              <path
-                d="M6.8 9.2H17.2L16.4 17.6C16.32 18.4 15.65 19 14.85 19H9.15C8.35 19 7.68 18.4 7.6 17.6L6.8 9.2Z"
-                stroke="white"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <img
+              src="/icon.png?v=3"
+              alt="ShopeeOps"
+              referrerPolicy="no-referrer"
+              className="h-10 w-10 object-contain shrink-0"
+            />
             <span>ShopeeOps</span>
           </button>
 

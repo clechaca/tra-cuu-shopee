@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <clipPath id="brain-clip">
+      <path d="M 142 232 C 138 182 178 144 226 146 C 240 147 248 152 254 156 C 266 144 294 138 320 146 C 356 158 378 194 374 234 C 371 262 350 278 318 278 C 288 278 266 274 248 266 C 232 275 204 277 176 269 C 151 262 144 250 142 232 Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Soft warm cream rounded icon background -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#FFF8EE" />
+
+  <!-- Subtle inner rim for crisp definition on white browser tabs -->
+  <rect x="3" y="3" width="506" height="506" rx="109" stroke="#F0E2CC" stroke-width="6" />
+
+  <!-- Top floating yellow shape -->
+  <path
+    d="M 184 128 C 166 125 162 104 166 86 C 170 69 186 67 206 72 C 230 78 258 82 284 80 C 292 79 292 66 298 66 C 312 66 328 84 328 97 C 328 107 319 112 311 107 C 306 104 300 107 294 112 C 285 119 266 121 246 123 C 222 126 198 130 184 128 Z"
+    fill="#FFE438"
+    stroke="#141414"
+    stroke-width="11"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Stubby lower body, side paws, and tiny bottom feet -->
+  <path
+    d="M 96 364 C 84 370 78 380 80 388 C 82 394 90 392 98 388 C 104 405 109 426 116 436 C 122 444 130 448 135 445 C 139 442 139 435 144 434 C 194 437 318 437 368 434 C 373 435 373 443 378 446 C 383 449 390 442 394 432 C 400 419 406 404 414 398 C 423 402 431 399 431 389 C 431 379 424 368 414 362 L 96 364 Z"
+    fill="#BD8248"
+    stroke="#141414"
+    stroke-width="11"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Subtle darker brown shadows on paws -->
+  <path
+    d="M 92 372 C 86 376 84 382 86 385 C 89 387 95 384 99 380"
+    fill="#7D4F26"
+  />
+  <path
+    d="M 416 375 C 423 380 426 387 424 392 C 421 395 414 392 411 387"
+    fill="#7D4F26"
+  />
+
+  <!-- Cute tiny 'x' belly button -->
+  <path
+    d="M 237 419 L 247 429 M 247 419 L 237 429"
+    stroke="#6F4622"
+    stroke-width="5.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Left Ear -->
+  <path
+    d="M 136 177 C 118 168 100 179 98 197 C 97 204 105 206 113 206"
+    fill="#BD8248"
+    stroke="#141414"
+    stroke-width="11"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <ellipse cx="116" cy="192" rx="9" ry="6.5" transform="rotate(-14 116 192)" fill="#734822" />
+
+  <!-- Right Ear -->
+  <path
+    d="M 380 189 C 396 180 413 190 415 207 C 416 215 408 218 400 218"
+    fill="#BD8248"
+    stroke="#141414"
+    stroke-width="11"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <ellipse cx="397" cy="204" rx="9" ry="7" transform="rotate(18 397 204)" fill="#734822" />
+
+  <!-- Main Chubby Capybara Head -->
+  <path
+    d="M 134 182 C 142 138 198 119 258 120 C 318 121 368 148 380 192 C 398 202 414 220 426 244 C 446 284 449 332 424 362 C 395 394 334 404 256 404 C 178 404 116 392 88 358 C 63 328 66 280 86 240 C 98 216 116 194 134 182 Z"
+    fill="#BD8248"
+    stroke="#141414"
+    stroke-width="11"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Ears re-overlap seamlessly into head edge (inner details & clean ear strokes) -->
+  <path
+    d="M 135 178 C 117 169 101 180 99 197 C 98 203 106 205 113 205"
+    fill="#BD8248"
+    stroke="#141414"
+    stroke-width="10.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <ellipse cx="116" cy="192" rx="8.5" ry="6" transform="rotate(-14 116 192)" fill="#734822" />
+
+  <path
+    d="M 380 190 C 396 181 412 191 414 208 C 415 215 408 218 401 218"
+    fill="#BD8248"
+    stroke="#141414"
+    stroke-width="10.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <ellipse cx="397" cy="204" rx="8.5" ry="6.5" transform="rotate(18 397 204)" fill="#734822" />
+
+  <!-- Colorful Forehead Patch (Blue, Green, Magenta, Yellow) -->
+  <g clip-path="url(#brain-clip)">
+    <!-- Base bright emerald green -->
+    <rect x="130" y="130" width="260" height="160" fill="#19C858" />
+    <!-- Top-left royal blue wedge -->
+    <path d="M 126 132 L 288 132 L 264 196 L 128 232 Z" fill="#3B6BFF" />
+    <!-- Right bright magenta section -->
+    <path d="M 284 132 L 390 132 L 390 290 L 274 290 C 266 254 270 218 284 180 Z" fill="#FF2BF4" />
+    <!-- Top-center sunny yellow cloud oval -->
+    <path
+      d="M 234 198 C 216 180 222 152 248 144 C 276 135 314 136 324 156 C 334 176 308 202 278 209 C 258 214 244 208 234 198 Z"
+      fill="#FFE438"
+    />
+  </g>
+
+  <!-- Crisp black border around colorful forehead patch -->
+  <path
+    d="M 142 232 C 138 182 178 144 226 146 C 240 147 248 152 254 156 C 266 144 294 138 320 146 C 356 158 378 194 374 234 C 371 262 350 278 318 278 C 288 278 266 274 248 266 C 232 275 204 277 176 269 C 151 262 144 250 142 232 Z"
+    fill="none"
+    stroke="#141414"
+    stroke-width="10.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Wide-set tiny derpy black dot eyes -->
+  <circle cx="92" cy="310" r="6.5" fill="#141414" />
+  <ellipse cx="424" cy="315" rx="6.2" ry="7.2" transform="rotate(14 424 315)" fill="#141414" />
+
+  <!-- Ice-blue drool drip from right corner of mouth (overlaps chin line playfully) -->
+  <path
+    d="M 276 382 L 302 381 C 304 394 304 410 301 418 C 298 424 289 423 286 415 C 283 408 281 404 277 400 C 274 396 274 388 276 382 Z"
+    fill="#A3EDFF"
+  />
+
+  <!-- Re-stroke the chin line lightly across drool top for clean cartoon depth -->
+  <path
+    d="M 262 404 C 280 403 298 402 316 400"
+    stroke="#141414"
+    stroke-width="9"
+    stroke-linecap="round"
+    opacity="0.95"
+  />
+  <!-- Drool lower drop peeking cleanly below chin line -->
+  <path
+    d="M 281 403 C 286 402 296 401 302 401 C 304 410 303 418 299 422 C 294 426 286 422 284 413 C 283 409 281 406 281 403 Z"
+    fill="#A3EDFF"
+  />
+
+  <!-- Tiny black nose mark & flat mouth with slight open corner for drool -->
+  <path
+    d="M 233 375 L 250 374"
+    stroke="#141414"
+    stroke-width="7.5"
+    stroke-linecap="round"
+  />
+  <path
+    d="M 205 388 C 234 384 268 381 299 381 C 304 381 304 387 297 388 L 281 389"
+    fill="none"
+    stroke="#141414"
+    stroke-width="7.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
